@@ -5,11 +5,12 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
+import net.minecraft.util.CommonColors;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
@@ -141,9 +142,9 @@ public class ClientShulkerTooltip implements ClientTooltipComponent {
 				boolean isSelected = (index == selectedGridIndex);
 
 				if (isSelected) {
-					guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_HIGHLIGHT_BACK_SPRITE, slotX, slotY, ss, ss);
+					guiGraphics.blitSprite(GuiPipeline.TEXTURED, SLOT_HIGHLIGHT_BACK_SPRITE, slotX, slotY, ss, ss);
 				} else {
-					guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_BACKGROUND_SPRITE, slotX, slotY, ss, ss);
+					guiGraphics.blitSprite(GuiPipeline.TEXTURED, SLOT_BACKGROUND_SPRITE, slotX, slotY, ss, ss);
 				}
 
 				if (index < items.size() && !items.get(index).isEmpty()) {
@@ -153,7 +154,7 @@ public class ClientShulkerTooltip implements ClientTooltipComponent {
 				}
 
 				if (isSelected) {
-					guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_HIGHLIGHT_FRONT_SPRITE, slotX, slotY, ss, ss);
+					guiGraphics.blitSprite(GuiPipeline.TEXTURED, SLOT_HIGHLIGHT_FRONT_SPRITE, slotX, slotY, ss, ss);
 				}
 			}
 		}
@@ -192,9 +193,9 @@ public class ClientShulkerTooltip implements ClientTooltipComponent {
 					&& ItemStack.isSameItemSameComponents(item.stack, selectedStack);
 
 			if (isSelected) {
-				guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_HIGHLIGHT_BACK_SPRITE, slotX, slotY, ss, ss);
+				guiGraphics.blitSprite(GuiPipeline.TEXTURED, SLOT_HIGHLIGHT_BACK_SPRITE, slotX, slotY, ss, ss);
 			} else {
-				guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_BACKGROUND_SPRITE, slotX, slotY, ss, ss);
+				guiGraphics.blitSprite(GuiPipeline.TEXTURED, SLOT_BACKGROUND_SPRITE, slotX, slotY, ss, ss);
 			}
 
 			// Render item with abbreviated count label
@@ -203,7 +204,7 @@ public class ClientShulkerTooltip implements ClientTooltipComponent {
 			guiGraphics.itemDecorations(font, item.stack, slotX + itemOffset, slotY + itemOffset, countLabel);
 
 			if (isSelected) {
-				guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_HIGHLIGHT_FRONT_SPRITE, slotX, slotY, ss, ss);
+				guiGraphics.blitSprite(GuiPipeline.TEXTURED, SLOT_HIGHLIGHT_FRONT_SPRITE, slotX, slotY, ss, ss);
 			}
 		}
 	}
@@ -236,7 +237,7 @@ public class ClientShulkerTooltip implements ClientTooltipComponent {
 		if (color == null) {
 			return DEFAULT_BORDER_COLOR;
 		}
-		int rgb = color.getTextureDiffuseColor();
+		int rgb = CommonColors.TEXTURE_TINT_COLORS.pick(color);
 		int r = (rgb >> 16) & 0xFF;
 		int g = (rgb >> 8) & 0xFF;
 		int b = rgb & 0xFF;
@@ -311,9 +312,9 @@ public class ClientShulkerTooltip implements ClientTooltipComponent {
 				y - 15,
 				DefaultTooltipPositioner.INSTANCE,
 				selectedStack.get(DataComponents.TOOLTIP_STYLE),
-				// 26.3-snapshot-7 added this flag; true keeps the pre-snapshot-7 spacing
-				// (extra gap after the title line only when there is more than one line).
-				true
+				// Number of header lines followed by the 2px title gap (26.4 turned the
+				// 26.3 boolean into a count); 1 keeps the gap after the title line only.
+				1
 		);
 	}
 

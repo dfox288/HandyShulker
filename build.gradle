@@ -28,6 +28,18 @@ loom {
 	}
 }
 
+fabricApi {
+	// Client game tests: `./gradlew runClientGameTest` drives a real client in a fresh
+	// world (src/gametest, never shipped). Run them on every MC port.
+	configureTests {
+		createSourceSet = true
+		modId = "handyshulker-gametest"
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true
+	}
+}
+
 dependencies {
 	// To change the versions see the gradle.properties file
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
