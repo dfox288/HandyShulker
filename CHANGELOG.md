@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.5.0
+
+Updated for the **Minecraft 26.4** release.
+
+- Scrolling over a shulker box to pick an item works with 26.4's new inventory screens.
+- Requires Fabric API for 26.4. To change settings in-game, install **ModMenu** and **YACL** (both have 26.4 versions).
+
 ## 2.5.0-beta.1
 
 Test build for **Minecraft 26.4** (built and tested on 26.4 Release Candidate 1). A full 2.5.0 release follows once 26.4 is out.
