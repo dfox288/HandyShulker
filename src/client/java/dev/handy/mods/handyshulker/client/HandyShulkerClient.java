@@ -6,6 +6,9 @@ import dev.handy.mods.handyshulker.net.HandyShulkerPayloads;
 import dev.handy.mods.handyshulker.net.SyncEnderChestPayload;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import dev.handy.mods.handyshulker.net.ServerPresencePayload;
+import dev.handy.mods.handyshulker.HandyContainers;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.ClientTooltipComponentCallback;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
@@ -29,7 +32,14 @@ public class HandyShulkerClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		HandyShulkerPayloads.registerAll();
 
+		// Detect whether the server has the mod. 2.5.1+ servers listen on the presence channel;
+		// 2.5.0 servers don't, but they send the ender chest sync right after join.
+		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
+				HandyContainers.serverHasMod = ClientPlayNetworking.canSend(ServerPresencePayload.TYPE));
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> HandyContainers.serverHasMod = true);
+
 		ClientPlayNetworking.registerGlobalReceiver(SyncEnderChestPayload.ID, (payload, ctx) -> {
+			HandyContainers.serverHasMod = true;
 			Player player = Minecraft.getInstance().player;
 			if (player == null) return;
 			PlayerEnderChestContainer inv = player.getEnderChestInventory();

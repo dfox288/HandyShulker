@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.1
+
+- On servers that don't have Handy Shulker installed, putting items into and taking them out of shulker boxes is now switched off instead of flickering back into your inventory. Install the mod on the server as well to use these features in multiplayer.
+
 ## 2.5.0
 
 Updated for the **Minecraft 26.4** release.

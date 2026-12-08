@@ -2,6 +2,7 @@ package dev.handy.mods.handyshulker;
 
 import dev.handy.mods.handyshulker.config.HandyShulkerConfig;
 import dev.handy.mods.handyshulker.net.HandyShulkerPayloads;
+import dev.handy.mods.handyshulker.net.ServerPresencePayload;
 import dev.handy.mods.handyshulker.net.SyncEnderChestPayload;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -23,6 +24,8 @@ public class HandyShulker implements ModInitializer {
 	public void onInitialize() {
 		HandyShulkerConfig.load();
 		HandyShulkerPayloads.registerAll();
+		// Listening on this channel tells clients that the server has the mod (see HandyContainers.serverHasMod).
+		ServerPlayNetworking.registerGlobalReceiver(ServerPresencePayload.TYPE, (payload, context) -> {});
 
 		// Seed the client with ender chest contents on join so the tooltip is
 		// accurate before the player opens an ender chest for the first time.

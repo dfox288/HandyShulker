@@ -15,6 +15,7 @@ public final class HandyShulkerPayloads {
 	public static synchronized void registerAll() {
 		if (registered) return;
 		PayloadTypeRegistry.clientboundPlay().register(SyncEnderChestPayload.ID, SyncEnderChestPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(ServerPresencePayload.TYPE, ServerPresencePayload.CODEC);
 		registered = true;
 	}
 }

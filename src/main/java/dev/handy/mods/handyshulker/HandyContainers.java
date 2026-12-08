@@ -37,8 +37,17 @@ public final class HandyContainers {
 	 * their state on the ItemStack itself so creative slot packets carry the
 	 * mutation correctly; only ender chest needs the guard.
 	 */
+	/**
+	 * Client side only: whether the connected server runs Handy Shulker. Insert and extract
+	 * are done by the server; without the mod there it undoes them and items flicker back
+	 * (issue #27), so the client turns the interactions off. Set on join by the client
+	 * entrypoint; true while not connected so singleplayer start-up is unaffected.
+	 */
+	public static volatile boolean serverHasMod = true;
+
 	public static boolean isActionAllowed(ItemStack stack, Player player) {
 		if (!isSupported(stack)) return false;
+		if (player != null && player.level().isClientSide() && !serverHasMod) return false;
 		if (EnderChestHelper.isEnderChest(stack) && player != null && player.getAbilities().instabuild) {
 			return false;
 		}

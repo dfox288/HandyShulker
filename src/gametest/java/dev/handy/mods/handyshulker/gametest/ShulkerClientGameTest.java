@@ -1,10 +1,17 @@
 package dev.handy.mods.handyshulker.gametest;
 
+import dev.handy.mods.handyshulker.HandyContainers;
 import dev.handy.mods.handyshulker.ShulkerSelectionManager;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ConnectScreen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.components.inventory.SlotWidget;
@@ -29,6 +36,8 @@ public class ShulkerClientGameTest implements FabricClientGameTest {
 					+ "{slot:1,item:{id:\"minecraft:apple\",count:3}},"
 					+ "{slot:2,item:{id:\"minecraft:torch\",count:16}}]]");
 			context.waitFor(mc -> mc.player.getInventory().getItem(0).is(Items.SHULKER_BOX));
+
+			check(HandyContainers.serverHasMod, "singleplayer must count as a server with the mod");
 
 			context.getInput().pressKey(options -> options.keyInventory);
 			context.waitForScreen(InventoryScreen.class);
@@ -56,7 +65,41 @@ public class ShulkerClientGameTest implements FabricClientGameTest {
 			check(second >= 0 && second != first, "a second scroll should move the selection, " + first + " -> " + second);
 			context.takeScreenshot("handyshulker-2-scrolled");
 
+			// On a server without the mod the interactions are switched off: scrolling selects nothing.
+			context.runOnClient(mc -> {
+				((ShulkerSelectionManager) mc.player.containerMenu).handyshulker$setSelection(slotIndex, -1);
+				HandyContainers.serverHasMod = false;
+			});
+			context.getInput().scroll(-1);
+			context.waitTicks(2);
+			int without = selection(context, slotIndex);
+			context.runOnClient(mc -> HandyContainers.serverHasMod = true);
+			check(without < 0, "scrolling must not select anything when the server lacks the mod, selection=" + without);
+
 			context.setScreen(() -> null);
+		}
+
+		// A dedicated server with the mod is detected as such.
+		try (TestDedicatedServerContext server = context.worldBuilder().createServer();
+				TestDedicatedServerConnection connection = server.connect()) {
+			context.waitTicks(5);
+			check(HandyContainers.serverHasMod, "a dedicated server with the mod should enable the interactions");
+		}
+
+		// A vanilla server is detected as lacking the mod. Needs a running vanilla 26.4 server in
+		// offline mode without whitelist; set HANDYSHULKER_VANILLA_PORT=<port>.
+		String vanillaPort = System.getenv("HANDYSHULKER_VANILLA_PORT");
+		if (vanillaPort != null) {
+			context.runOnClient(mc -> ConnectScreen.startConnecting(new TitleScreen(), mc,
+					ServerAddress.parseString("localhost:" + vanillaPort),
+					new ServerData("vanilla", "localhost:" + vanillaPort, ServerData.Type.OTHER), false, null));
+			context.waitFor(mc -> mc.level != null && mc.player != null);
+			context.waitTicks(20);
+			check(!HandyContainers.serverHasMod, "a vanilla server must switch the interactions off");
+			System.out.println("[handyshulker-gametest] vanilla server detected");
+			context.runOnClient(mc -> mc.disconnectWithProgressScreen());
+			context.waitFor(mc -> mc.level == null);
+			context.setScreen(TitleScreen::new);
 		}
 	}
 
