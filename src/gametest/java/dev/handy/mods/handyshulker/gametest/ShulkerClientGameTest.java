@@ -58,12 +58,29 @@ public class ShulkerClientGameTest implements FabricClientGameTest {
 			context.getInput().scroll(-1);
 			context.waitTicks(2);
 			int first = selection(context, slotIndex);
+			context.takeScreenshot("handyshulker-1b-first");
 			check(first >= 0, "scrolling over the shulker box should select an item, selection=" + first);
 			context.getInput().scroll(-1);
 			context.waitTicks(2);
 			int second = selection(context, slotIndex);
 			check(second >= 0 && second != first, "a second scroll should move the selection, " + first + " -> " + second);
 			context.takeScreenshot("handyshulker-2-scrolled");
+
+			// Scrolling up must move the selection too (natural scrolling sends positive values).
+			context.getInput().scroll(1);
+			context.waitTicks(2);
+			int up = selection(context, slotIndex);
+			check(up >= 0 && up != second, "scrolling up should move the selection, " + second + " -> " + up);
+
+			// Trackpads send many small steps; together they must move the selection.
+			for (int i = 0; i < 8; i++) {
+				context.getInput().scroll(-0.25);
+				context.waitTick();
+			}
+			context.waitTicks(2);
+			int fine = selection(context, slotIndex);
+			System.out.println("[handyshulker-gametest] selections " + first + " " + second + " " + up + " " + fine);
+			check(fine >= 0 && fine != up, "small scroll steps should move the selection, " + up + " -> " + fine);
 
 			// On a server without the mod the interactions are switched off: scrolling selects nothing.
 			context.runOnClient(mc -> {
@@ -77,6 +94,18 @@ public class ShulkerClientGameTest implements FabricClientGameTest {
 			check(without < 0, "scrolling must not select anything when the server lacks the mod, selection=" + without);
 
 			context.setScreen(() -> null);
+
+			// Creative mode uses its own inventory screen; the hotbar shows in every tab.
+			world.getServer().runCommand("gamemode creative @a");
+			context.waitTicks(5);
+			context.getInput().pressKey(options -> options.keyInventory);
+			context.waitFor(mc -> mc.gui.screen() instanceof AbstractContainerScreen<?>);
+			context.waitTicks(2);
+			int[] creative = scrollThreeTimes(context, "handyshulker-4-creative");
+			System.out.println("[handyshulker-gametest] creative selections " + creative[0] + " " + creative[1] + " " + creative[2]);
+			check(creative[0] >= 0 && creative[1] != creative[0] && creative[2] != creative[1],
+					"scrolling in creative should move the selection, " + creative[0] + " " + creative[1] + " " + creative[2]);
+			context.setScreen(() -> null);
 		}
 
 		// A dedicated server with the mod is detected as such.
@@ -84,6 +113,36 @@ public class ShulkerClientGameTest implements FabricClientGameTest {
 				TestDedicatedServerConnection connection = server.connect()) {
 			context.waitTicks(5);
 			check(HandyContainers.serverHasMod, "a dedicated server with the mod should enable the interactions");
+
+			// Scrolling must work on a dedicated server too (issue #31).
+			server.runCommand("gamemode survival @a");
+			server.runCommand("item replace entity @a hotbar.0 with minecraft:shulker_box["
+					+ "container=[{slot:0,item:{id:\"minecraft:diamond\",count:5}},"
+					+ "{slot:1,item:{id:\"minecraft:apple\",count:3}},"
+					+ "{slot:2,item:{id:\"minecraft:torch\",count:16}}]]");
+			context.waitFor(mc -> mc.player != null && mc.player.getInventory().getItem(0).is(Items.SHULKER_BOX));
+			context.getInput().pressKey(options -> options.keyInventory);
+			context.waitForScreen(InventoryScreen.class);
+			context.waitTick();
+			int slot = context.computeOnClient(mc -> shulkerWidget(mc).slot().index);
+			double[] p = context.computeOnClient(mc -> {
+				SlotWidget w = shulkerWidget(mc);
+				double s = (double) mc.getWindow().getScreenWidth() / mc.getWindow().getGuiScaledWidth();
+				return new double[]{(w.getX() + w.getWidth() / 2.0) * s, (w.getY() + w.getHeight() / 2.0) * s};
+			});
+			context.getInput().setCursorPos(p[0] + 1, p[1] + 1);
+			context.waitTicks(2);
+			int[] seen = new int[3];
+			for (int i = 0; i < 3; i++) {
+				context.getInput().scroll(-1);
+				context.waitTicks(5);
+				seen[i] = selection(context, slot);
+			}
+			context.takeScreenshot("handyshulker-3-dedicated");
+			System.out.println("[handyshulker-gametest] dedicated selections " + seen[0] + " " + seen[1] + " " + seen[2]);
+			check(seen[0] >= 0 && seen[1] != seen[0] && seen[2] != seen[1],
+					"scrolling on a dedicated server should move the selection, " + seen[0] + " " + seen[1] + " " + seen[2]);
+			context.setScreen(() -> null);
 		}
 
 		// A vanilla server is detected as lacking the mod. Needs a running vanilla 26.4 server in
@@ -101,6 +160,25 @@ public class ShulkerClientGameTest implements FabricClientGameTest {
 			context.waitFor(mc -> mc.level == null);
 			context.setScreen(TitleScreen::new);
 		}
+	}
+
+	private static int[] scrollThreeTimes(ClientGameTestContext context, String shot) {
+		int slot = context.computeOnClient(mc -> shulkerWidget(mc).slot().index);
+		double[] p = context.computeOnClient(mc -> {
+			SlotWidget w = shulkerWidget(mc);
+			double s = (double) mc.getWindow().getScreenWidth() / mc.getWindow().getGuiScaledWidth();
+			return new double[]{(w.getX() + w.getWidth() / 2.0) * s, (w.getY() + w.getHeight() / 2.0) * s};
+		});
+		context.getInput().setCursorPos(p[0] + 1, p[1] + 1);
+		context.waitTicks(2);
+		int[] seen = new int[3];
+		for (int i = 0; i < 3; i++) {
+			context.getInput().scroll(-1);
+			context.waitTicks(5);
+			seen[i] = selection(context, slot);
+		}
+		context.takeScreenshot(shot);
+		return seen;
 	}
 
 	private static int selection(ClientGameTestContext context, int slotIndex) {
